@@ -1,26 +1,26 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { apiFetch, clearToken, type Endpoint, type WebhookEvent, type Workspace } from "../lib/api";
+import { apiFetch, clearToken } from "../lib/api";
 
 export function DashboardPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState("");
   const [epName, setEpName] = useState("");
   const [epTargetUrl, setEpTargetUrl] = useState("");
 
   const meQuery = useQuery({
     queryKey: ["me"],
-    queryFn: () => apiFetch<{ user: { name: string; email: string }; workspaces: Workspace[] }>("/api/v1/auth/me"),
+    queryFn: () => apiFetch("/api/v1/auth/me"),
   });
 
-  const workspace = meQuery.data?.workspaces[0];
+  const workspace = meQuery.data?.workspaces?.[0];
 
   const endpointsQuery = useQuery({
     queryKey: ["endpoints", workspace?.id],
     enabled: Boolean(workspace?.id),
-    queryFn: () => apiFetch<{ endpoints: Endpoint[] }>(`/api/v1/workspaces/${workspace!.id}/endpoints`),
+    queryFn: () => apiFetch(`/api/v1/workspaces/${workspace.id}/endpoints`),
   });
 
   const eventsQuery = useQuery({
@@ -28,13 +28,13 @@ export function DashboardPage() {
     enabled: Boolean(workspace?.id),
     queryFn: () => {
       const qs = statusFilter ? `?status=${encodeURIComponent(statusFilter)}` : "";
-      return apiFetch<{ events: WebhookEvent[] }>(`/api/v1/workspaces/${workspace!.id}/events${qs}`);
+      return apiFetch(`/api/v1/workspaces/${workspace.id}/events${qs}`);
     },
   });
 
   const createEndpoint = useMutation({
     mutationFn: () =>
-      apiFetch(`/api/v1/workspaces/${workspace!.id}/endpoints`, {
+      apiFetch(`/api/v1/workspaces/${workspace.id}/endpoints`, {
         method: "POST",
         body: JSON.stringify({ name: epName, target_url: epTargetUrl }),
       }),
@@ -46,8 +46,8 @@ export function DashboardPage() {
   });
 
   const replayEvent = useMutation({
-    mutationFn: (eventId: string) =>
-      apiFetch(`/api/v1/workspaces/${workspace!.id}/events/${eventId}/replay`, { method: "POST" }),
+    mutationFn: (eventId) =>
+      apiFetch(`/api/v1/workspaces/${workspace.id}/events/${eventId}/replay`, { method: "POST" }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["events", workspace?.id] });
     },
@@ -106,7 +106,7 @@ export function DashboardPage() {
             </tr>
           </thead>
           <tbody>
-            {endpointsQuery.data?.endpoints.map((ep) => (
+            {endpointsQuery.data?.endpoints?.map((ep) => (
               <tr key={ep.id} style={{ borderTop: "1px solid #e5e7eb" }}>
                 <td>{ep.name}</td>
                 <td><code>{ep.ingest_token}</code></td>
@@ -141,7 +141,7 @@ export function DashboardPage() {
             </tr>
           </thead>
           <tbody>
-            {eventsQuery.data?.events.map((ev) => (
+            {eventsQuery.data?.events?.map((ev) => (
               <tr key={ev.id} style={{ borderTop: "1px solid #e5e7eb" }}>
                 <td><code>{ev.event_type}</code></td>
                 <td><strong>{ev.status.toUpperCase()}</strong></td>

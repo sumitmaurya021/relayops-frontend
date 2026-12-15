@@ -7,8 +7,8 @@ import { RegisterPage } from "./pages/RegisterPage";
 
 const queryClient = new QueryClient();
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  return getToken() ? <>{children}</> : <Navigate to="/login" replace />;
+function ProtectedRoute({ children }) {
+  return getToken() ? children : <Navigate to="/login" replace />;
 }
 
 export function App() {

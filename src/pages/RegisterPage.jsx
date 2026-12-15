@@ -2,26 +2,28 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { apiFetch, setToken } from "../lib/api";
 
-export function LoginPage() {
+export function RegisterPage() {
   const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [workspaceName, setWorkspaceName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e) {
     e.preventDefault();
     setError(null);
     setLoading(true);
     try {
-      const data = await apiFetch<{ token: string }>("/api/v1/auth/login", {
+      const data = await apiFetch("/api/v1/auth/register", {
         method: "POST",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ name, email, password, workspace_name: workspaceName }),
       });
       setToken(data.token);
       navigate("/dashboard");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      setError(err instanceof Error ? err.message : "Registration failed");
     } finally {
       setLoading(false);
     }
@@ -29,17 +31,19 @@ export function LoginPage() {
 
   return (
     <div style={{ maxWidth: 400, margin: "80px auto", fontFamily: "system-ui, sans-serif" }}>
-      <h1>RelayOps — Sign In</h1>
+      <h1>RelayOps — Create Workspace</h1>
       {error && <p style={{ color: "crimson" }}>{error}</p>}
       <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <input type="text" placeholder="Your Name" value={name} onChange={(e) => setName(e.target.value)} required />
+        <input type="text" placeholder="Workspace Name" value={workspaceName} onChange={(e) => setWorkspaceName(e.target.value)} required />
         <input type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        <input type="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <input type="password" placeholder="Password (min 8 chars)" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
         <button type="submit" disabled={loading}>
-          {loading ? "Signing in..." : "Sign In"}
+          {loading ? "Creating..." : "Create Account"}
         </button>
       </form>
       <p style={{ marginTop: 16 }}>
-        New to RelayOps? <Link to="/register">Create workspace</Link>
+        Already have an account? <Link to="/login">Sign in</Link>
       </p>
     </div>
   );
