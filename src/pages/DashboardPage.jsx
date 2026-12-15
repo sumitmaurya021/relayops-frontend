@@ -9,6 +9,7 @@ export function DashboardPage() {
   const [statusFilter, setStatusFilter] = useState("");
   const [epName, setEpName] = useState("");
   const [epTargetUrl, setEpTargetUrl] = useState("");
+  const [copiedId, setCopiedId] = useState(null);
 
   const meQuery = useQuery({
     queryKey: ["me"],
@@ -58,6 +59,13 @@ export function DashboardPage() {
     navigate("/login");
   }
 
+  function copyIngestUrl(ep) {
+    const url = `http://localhost:3000/v1/ingest/${ep.ingest_token}`;
+    navigator.clipboard?.writeText(url);
+    setCopiedId(ep.id);
+    setTimeout(() => setCopiedId(null), 1500);
+  }
+
   if (meQuery.isLoading) return <p style={{ padding: 32 }}>Loading workspace...</p>;
   if (meQuery.isError) {
     return (
@@ -70,17 +78,42 @@ export function DashboardPage() {
     );
   }
 
+  const endpoints = endpointsQuery.data?.endpoints || [];
+  const events = eventsQuery.data?.events || [];
+  const deliveredCount = events.filter((e) => e.status === "delivered").length;
+  const dlqCount = events.filter((e) => e.status === "dlq").length;
+
   return (
     <div className="dashboard-container">
       <header className="topbar">
         <div>
-          <h1 style={{ margin: 0, fontSize: 22 }}>RelayOps</h1>
+          <div className="brand-badge">⚡ RelayOps</div>
+          <h1 style={{ margin: 0, fontSize: 22 }}>{workspace?.name}</h1>
           <small style={{ color: "var(--text-muted)" }}>
-            Workspace: <strong style={{ color: "var(--text)" }}>{workspace?.name}</strong> ({workspace?.plan_tier})
+            Plan: <strong style={{ color: "#a5b4fc", textTransform: "uppercase" }}>{workspace?.plan_tier}</strong>
           </small>
         </div>
         <button className="btn btn-secondary" onClick={handleLogout}>Logout</button>
       </header>
+
+      <div className="stats-grid">
+        <div className="stat-card">
+          <div className="stat-label">Active Endpoints</div>
+          <div className="stat-value">{endpoints.length}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Recent Events</div>
+          <div className="stat-value">{events.length}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Delivered</div>
+          <div className="stat-value" style={{ color: "#34d399" }}>{deliveredCount}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">In DLQ</div>
+          <div className="stat-value" style={{ color: dlqCount > 0 ? "#f87171" : "var(--text)" }}>{dlqCount}</div>
+        </div>
+      </div>
 
       <section className="card">
         <h2 style={{ marginTop: 0, fontSize: 18 }}>Ingest Endpoints</h2>
@@ -89,12 +122,12 @@ export function DashboardPage() {
             e.preventDefault();
             createEndpoint.mutate();
           }}
-          style={{ display: "flex", gap: 10, marginBottom: 16 }}
+          style={{ display: "flex", gap: 10, marginBottom: 18 }}
         >
           <input className="input" style={{ maxWidth: 220 }} placeholder="Endpoint Name (e.g. Stripe)" value={epName} onChange={(e) => setEpName(e.target.value)} required />
           <input className="input" placeholder="Target URL (https://...)" value={epTargetUrl} onChange={(e) => setEpTargetUrl(e.target.value)} required />
           <button className="btn" type="submit" disabled={createEndpoint.isPending} style={{ whiteSpace: "nowrap" }}>
-            {createEndpoint.isPending ? "Creating..." : "Add Endpoint"}
+            {createEndpoint.isPending ? "Creating..." : "+ Add Endpoint"}
           </button>
         </form>
 
@@ -105,18 +138,24 @@ export function DashboardPage() {
               <th>Ingest Token</th>
               <th>Target URL</th>
               <th>Status</th>
+              <th>Copy URL</th>
             </tr>
           </thead>
           <tbody>
-            {endpointsQuery.data?.endpoints?.map((ep) => (
+            {endpoints.map((ep) => (
               <tr key={ep.id}>
-                <td>{ep.name}</td>
+                <td><strong>{ep.name}</strong></td>
                 <td><code>{ep.ingest_token}</code></td>
                 <td style={{ color: "var(--text-muted)" }}>{ep.target_url}</td>
                 <td>
                   <span className={`badge ${ep.is_active ? "badge-delivered" : "badge-failed"}`}>
                     {ep.is_active ? "Active" : "Paused"}
                   </span>
+                </td>
+                <td>
+                  <button className="btn btn-secondary btn-sm" onClick={() => copyIngestUrl(ep)}>
+                    {copiedId === ep.id ? "Copied!" : "Copy URL"}
+                  </button>
                 </td>
               </tr>
             ))}
@@ -125,7 +164,7 @@ export function DashboardPage() {
       </section>
 
       <section className="card">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
           <h2 style={{ margin: 0, fontSize: 18 }}>Event Explorer</h2>
           <select className="input" style={{ width: "auto" }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
             <option value="">All Statuses</option>
@@ -147,14 +186,14 @@ export function DashboardPage() {
             </tr>
           </thead>
           <tbody>
-            {eventsQuery.data?.events?.map((ev) => (
+            {events.map((ev) => (
               <tr key={ev.id}>
                 <td><code>{ev.event_type}</code></td>
                 <td><span className={`badge badge-${ev.status}`}>{ev.status}</span></td>
                 <td>{ev.attempts_count}</td>
                 <td style={{ color: "var(--text-muted)" }}>{new Date(ev.received_at).toLocaleString()}</td>
                 <td>
-                  <button className="btn btn-secondary" onClick={() => replayEvent.mutate(ev.id)} disabled={replayEvent.isPending}>
+                  <button className="btn btn-secondary btn-sm" onClick={() => replayEvent.mutate(ev.id)} disabled={replayEvent.isPending}>
                     Replay
                   </button>
                 </td>
