@@ -416,6 +416,42 @@ export function DashboardPage() {
                 </div>
               </div>
             )}
+
+            <h3 style={{ marginTop: 24, marginBottom: 12, fontSize: 16 }}>Available Plans</h3>
+            <div className="stats-grid">
+              {[
+                { tier: "free", name: "Free", price: "$0/mo", desc: "10,000 events/mo · 2 endpoints · 3-day retention" },
+                { tier: "pro", name: "Pro", price: "$29/mo", desc: "250,000 events/mo · 15 endpoints · 14-day retention", url: import.meta.env.VITE_CHECKOUT_PRO_URL },
+                { tier: "business", name: "Business", price: "$99/mo", desc: "2,000,000 events/mo · Unlimited endpoints · Schema Drift", url: import.meta.env.VITE_CHECKOUT_BUSINESS_URL },
+              ].map((plan) => {
+                const isCurrent = billingQuery.data?.plan_tier === plan.tier;
+                return (
+                  <div key={plan.tier} className="stat-card" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 12 }}>
+                    <div>
+                      <div className="stat-label">{plan.name}</div>
+                      <div className="stat-value">{plan.price}</div>
+                      <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "8px 0 0" }}>{plan.desc}</p>
+                    </div>
+                    {isCurrent ? (
+                      <button className="btn btn-secondary btn-sm" disabled>Current Plan</button>
+                    ) : plan.tier === "free" ? null : (
+                      <button
+                        className="btn btn-sm"
+                        onClick={() => {
+                          if (plan.url) {
+                            window.open(`${plan.url}?workspace_id=${wsId}`, "_blank", "noopener,noreferrer");
+                          } else {
+                            alert(`Set VITE_CHECKOUT_${plan.tier.toUpperCase()}_URL in frontend/.env to open Paddle/Stripe checkout for workspace ${wsId}`);
+                          }
+                        }}
+                      >
+                        Upgrade to {plan.name}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </section>
         )}
       </main>
