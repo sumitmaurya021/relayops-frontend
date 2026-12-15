@@ -61,44 +61,46 @@ export function DashboardPage() {
   if (meQuery.isLoading) return <p style={{ padding: 32 }}>Loading workspace...</p>;
   if (meQuery.isError) {
     return (
-      <div style={{ padding: 32 }}>
-        <p style={{ color: "crimson" }}>Session expired. Please sign in again.</p>
-        <button onClick={handleLogout}>Go to Login</button>
+      <div className="auth-wrapper">
+        <div className="auth-card">
+          <div className="error-banner">Session expired. Please sign in again.</div>
+          <button className="btn" onClick={handleLogout}>Go to Login</button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div style={{ maxWidth: 1040, margin: "24px auto", padding: "0 16px", fontFamily: "system-ui, sans-serif" }}>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #e5e7eb", paddingBottom: 12 }}>
+    <div className="dashboard-container">
+      <header className="topbar">
         <div>
-          <h1 style={{ margin: 0 }}>RelayOps</h1>
-          <small>
-            Workspace: <strong>{workspace?.name}</strong> ({workspace?.plan_tier})
+          <h1 style={{ margin: 0, fontSize: 22 }}>RelayOps</h1>
+          <small style={{ color: "var(--text-muted)" }}>
+            Workspace: <strong style={{ color: "var(--text)" }}>{workspace?.name}</strong> ({workspace?.plan_tier})
           </small>
         </div>
-        <button onClick={handleLogout}>Logout</button>
+        <button className="btn btn-secondary" onClick={handleLogout}>Logout</button>
       </header>
 
-      <section style={{ marginTop: 24 }}>
-        <h2>Ingest Endpoints</h2>
+      <section className="card">
+        <h2 style={{ marginTop: 0, fontSize: 18 }}>Ingest Endpoints</h2>
         <form
           onSubmit={(e) => {
             e.preventDefault();
             createEndpoint.mutate();
           }}
-          style={{ display: "flex", gap: 8, marginBottom: 16 }}
+          style={{ display: "flex", gap: 10, marginBottom: 16 }}
         >
-          <input placeholder="Endpoint Name (e.g. Stripe)" value={epName} onChange={(e) => setEpName(e.target.value)} required />
-          <input placeholder="Target URL (https://...)" value={epTargetUrl} onChange={(e) => setEpTargetUrl(e.target.value)} required style={{ flex: 1 }} />
-          <button type="submit" disabled={createEndpoint.isPending}>
+          <input className="input" style={{ maxWidth: 220 }} placeholder="Endpoint Name (e.g. Stripe)" value={epName} onChange={(e) => setEpName(e.target.value)} required />
+          <input className="input" placeholder="Target URL (https://...)" value={epTargetUrl} onChange={(e) => setEpTargetUrl(e.target.value)} required />
+          <button className="btn" type="submit" disabled={createEndpoint.isPending} style={{ whiteSpace: "nowrap" }}>
             {createEndpoint.isPending ? "Creating..." : "Add Endpoint"}
           </button>
         </form>
 
-        <table width="100%" cellPadding={8} style={{ borderCollapse: "collapse", border: "1px solid #e5e7eb" }}>
+        <table className="table">
           <thead>
-            <tr style={{ background: "#f9fafb", textAlign: "left" }}>
+            <tr>
               <th>Name</th>
               <th>Ingest Token</th>
               <th>Target URL</th>
@@ -107,21 +109,25 @@ export function DashboardPage() {
           </thead>
           <tbody>
             {endpointsQuery.data?.endpoints?.map((ep) => (
-              <tr key={ep.id} style={{ borderTop: "1px solid #e5e7eb" }}>
+              <tr key={ep.id}>
                 <td>{ep.name}</td>
                 <td><code>{ep.ingest_token}</code></td>
-                <td>{ep.target_url}</td>
-                <td>{ep.is_active ? "Active" : "Paused"}</td>
+                <td style={{ color: "var(--text-muted)" }}>{ep.target_url}</td>
+                <td>
+                  <span className={`badge ${ep.is_active ? "badge-delivered" : "badge-failed"}`}>
+                    {ep.is_active ? "Active" : "Paused"}
+                  </span>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </section>
 
-      <section style={{ marginTop: 32 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <h2>Event Explorer</h2>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+      <section className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+          <h2 style={{ margin: 0, fontSize: 18 }}>Event Explorer</h2>
+          <select className="input" style={{ width: "auto" }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
             <option value="">All Statuses</option>
             <option value="queued">Queued</option>
             <option value="delivered">Delivered</option>
@@ -130,9 +136,9 @@ export function DashboardPage() {
           </select>
         </div>
 
-        <table width="100%" cellPadding={8} style={{ borderCollapse: "collapse", border: "1px solid #e5e7eb", marginTop: 12 }}>
+        <table className="table">
           <thead>
-            <tr style={{ background: "#f9fafb", textAlign: "left" }}>
+            <tr>
               <th>Event Type</th>
               <th>Status</th>
               <th>Attempts</th>
@@ -142,13 +148,13 @@ export function DashboardPage() {
           </thead>
           <tbody>
             {eventsQuery.data?.events?.map((ev) => (
-              <tr key={ev.id} style={{ borderTop: "1px solid #e5e7eb" }}>
+              <tr key={ev.id}>
                 <td><code>{ev.event_type}</code></td>
-                <td><strong>{ev.status.toUpperCase()}</strong></td>
+                <td><span className={`badge badge-${ev.status}`}>{ev.status}</span></td>
                 <td>{ev.attempts_count}</td>
-                <td>{new Date(ev.received_at).toLocaleString()}</td>
+                <td style={{ color: "var(--text-muted)" }}>{new Date(ev.received_at).toLocaleString()}</td>
                 <td>
-                  <button onClick={() => replayEvent.mutate(ev.id)} disabled={replayEvent.isPending}>
+                  <button className="btn btn-secondary" onClick={() => replayEvent.mutate(ev.id)} disabled={replayEvent.isPending}>
                     Replay
                   </button>
                 </td>
