@@ -87,6 +87,20 @@ export function DashboardPage() {
     },
   });
 
+  const toggleEndpoint = useMutation({
+    mutationFn: (ep) =>
+      apiFetch(`/api/v1/workspaces/${wsId}/endpoints/${ep.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ is_active: !ep.is_active }),
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["endpoints", wsId] }),
+  });
+
+  const deleteEndpoint = useMutation({
+    mutationFn: (id) => apiFetch(`/api/v1/workspaces/${wsId}/endpoints/${id}`, { method: "DELETE" }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["endpoints", wsId] }),
+  });
+
   const replayEvent = useMutation({
     mutationFn: (eventId) =>
       apiFetch(`/api/v1/workspaces/${wsId}/events/${eventId}/replay`, { method: "POST" }),
@@ -277,7 +291,7 @@ export function DashboardPage() {
                   <th>Ingest Token</th>
                   <th>Target URL</th>
                   <th>Status</th>
-                  <th>Copy URL</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -291,9 +305,15 @@ export function DashboardPage() {
                         {ep.is_active ? "Active" : "Paused"}
                       </span>
                     </td>
-                    <td>
+                    <td style={{ display: "flex", gap: 6 }}>
                       <button className="btn btn-secondary btn-sm" onClick={() => copyIngestUrl(ep)}>
                         {copiedId === ep.id ? "Copied!" : "Copy URL"}
+                      </button>
+                      <button className="btn btn-secondary btn-sm" onClick={() => toggleEndpoint.mutate(ep)}>
+                        {ep.is_active ? "Pause" : "Resume"}
+                      </button>
+                      <button className="btn btn-secondary btn-sm" onClick={() => deleteEndpoint.mutate(ep.id)}>
+                        Delete
                       </button>
                     </td>
                   </tr>
